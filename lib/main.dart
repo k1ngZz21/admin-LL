@@ -9,31 +9,16 @@ void main() {
   runApp(AdminApp(store: AdminStore()));
 }
 
-/// The LearnLite Admin console. It has exactly two destinations: the login
-/// screen and the admin interface ([AdminShell]); there is no route into the
-/// student app. The admin interface is shown only in
-/// [AdminAuthState.authenticated], which the store enters after the backend
-/// accepted the administrator and the session.
-class AdminApp extends StatefulWidget {
+/// The LearnLite Admin console (UI demo, no backend). It has exactly two
+/// destinations: the login screen and the admin interface ([AdminShell]).
+/// The admin interface is shown only in [AdminAuthState.authenticated].
+class AdminApp extends StatelessWidget {
   const AdminApp({super.key, required this.store});
 
   final AdminStore store;
 
   @override
-  State<AdminApp> createState() => _AdminAppState();
-}
-
-class _AdminAppState extends State<AdminApp> {
-  @override
-  void initState() {
-    super.initState();
-    // Resume a stored session if the backend still accepts it.
-    widget.store.restore();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final store = widget.store;
     return MaterialApp(
       title: 'LearnLite Admin',
       debugShowCheckedModeBanner: false,
@@ -44,39 +29,10 @@ class _AdminAppState extends State<AdminApp> {
         builder: (context, _) => AnimatedSwitcher(
           duration: const Duration(milliseconds: 350),
           child: switch (store.authState) {
-            AdminAuthState.initializing => const _RestoringScreen(key: ValueKey('restoring')),
             AdminAuthState.authenticated when store.signedIn =>
               AdminShell(key: const ValueKey('shell'), store: store),
             _ => LoginScreen(key: const ValueKey('login'), store: store),
           },
-        ),
-      ),
-    );
-  }
-}
-
-/// Shown while a stored session is checked with Firebase and the backend.
-class _RestoringScreen extends StatelessWidget {
-  const _RestoringScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: GlassPanel(
-          padding: EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              BrandMark(size: 56),
-              SizedBox(height: 18),
-              Text('LearnLite Admin', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              SizedBox(height: 14),
-              SizedBox(width: 160, child: LinearProgressIndicator(minHeight: 2)),
-              SizedBox(height: 10),
-              Text('Checking your session…', style: TextStyle(color: GlassTokens.textMuted)),
-            ],
-          ),
         ),
       ),
     );

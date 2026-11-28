@@ -305,7 +305,7 @@ class _Overview extends StatelessWidget {
             '${o.bootstrapSuperAdmins} from the server list, ${o.activeManaged} added here'
                 '${o.suspended > 0 ? ', ${o.suspended} suspended' : ''}',
           ),
-          _fact('Sign-in', 'Firebase account with a verified email; access is deny-by-default'),
+          _fact('Sign-in', 'Email and password; access is deny-by-default'),
         ],
       );
     });
@@ -559,7 +559,7 @@ class _Admins extends StatelessWidget {
             if (store.can('admins.manage'))
               GlassButton(label: 'Add administrator', icon: Icons.person_add_alt_rounded, onPressed: () => _add(context)),
             const Text(
-              'Administrators sign in with their own LearnLite Firebase account. Add them by Firebase UID.',
+              'Administrators sign in with their own LearnLite account. Add them by user ID.',
               style: _muted,
             ),
           ],
@@ -599,7 +599,7 @@ class _Admins extends StatelessWidget {
                             Text(
                               [
                                 if (a.email != null) 'UID ${a.uid}',
-                                a.bootstrap ? 'Set by FIREBASE_ADMIN_UIDS' : 'Added in console',
+                                a.bootstrap ? 'Built in' : 'Added in console',
                                 'last sign-in ${formatWhen(a.lastLoginAt)}',
                                 '${a.activeSessions} active session${a.activeSessions == 1 ? '' : 's'}',
                               ].join(' · '),
@@ -709,11 +709,11 @@ class _AdminEditorState extends State<_AdminEditor> {
           if (adding) ...[
             GlassTextField(
               controller: _uid,
-              label: 'Firebase UID *',
+              label: 'User ID *',
               icon: Icons.fingerprint_rounded,
               validator: (v) => RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(v?.trim() ?? '')
                   ? null
-                  : 'Enter the account\'s Firebase UID (Settings shows your own).',
+                  : 'Enter the account\'s user ID (Settings shows your own).',
             ),
             const SizedBox(height: 10),
             GlassTextField(controller: _email, label: 'Email (for display)', icon: Icons.alternate_email),

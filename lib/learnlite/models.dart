@@ -1,4 +1,5 @@
-// Data shapes returned by the LearnLite backend (backend/learnlite_api).
+// Data shapes used by the admin UI. The fromJson factories match the JSON of
+// the original LearnLite backend, for when a real backend is connected again.
 
 int _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 String? _str(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
@@ -53,7 +54,7 @@ class AdminIdentity {
   final List<String> roles;
   final Set<String> permissions;
 
-  /// Super Admin through FIREBASE_ADMIN_UIDS on the server.
+  /// Built-in Super Admin (cannot be changed in the console).
   final bool bootstrap;
 
   bool can(String permission) => permissions.contains(permission);
@@ -187,7 +188,7 @@ class AdminAccount {
   /// active, suspended, or removed (bootstrap UID no longer on the server list).
   final String status;
 
-  /// bootstrap (FIREBASE_ADMIN_UIDS) or managed (added in this console).
+  /// bootstrap (built in) or managed (added in this console).
   final String source;
   final List<String> roles;
   final int version;
@@ -345,18 +346,15 @@ class SecurityOverview {
 class HealthStatus {
   const HealthStatus({
     required this.ok,
-    required this.firebaseEnabled,
     required this.model,
   });
 
   factory HealthStatus.fromJson(Map<String, dynamic> json) => HealthStatus(
         ok: json['status'] == 'ok',
-        firebaseEnabled: json['firebase_enabled'] == true,
         model: _str(json['ollama_model']) ?? 'unknown',
       );
 
   final bool ok;
-  final bool firebaseEnabled;
   final String model;
 }
 

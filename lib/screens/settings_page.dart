@@ -79,7 +79,7 @@ class _AccessPanel extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.only(left: 150, bottom: 4),
               child: Text(
-                'Granted by FIREBASE_ADMIN_UIDS on the server; it cannot be changed in this console.',
+                'Built-in Super Admin; it cannot be changed in this console.',
                 style: TextStyle(color: GlassTokens.textMuted, fontSize: 12),
               ),
             ),
@@ -215,8 +215,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         GlassSectionTitle(
-                          'LearnLite server',
-                          subtitle: 'backend/learnlite_api in the LearnLite project',
+                          'Data source',
+                          subtitle: 'UI demo: in-memory sample data, reset on restart',
                           trailing: GlassButton(
                             label: 'Check now',
                             icon: Icons.wifi_tethering_rounded,
@@ -225,7 +225,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        _row('Address', SelectableText(s.config.normalizedBaseUrl)),
+                        _row('Source', const Text(AdminStore.dataSourceLabel)),
                         _divider(),
                         _row(
                           'Status',
@@ -238,11 +238,6 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                         ),
                         if (h.data != null) ...[
-                          _divider(),
-                          _row(
-                            'Firebase sign-in',
-                            Text(h.data!.firebaseEnabled ? 'Enabled' : 'Disabled (set FIREBASE_ENABLED=true)'),
-                          ),
                           _divider(),
                           _row('Tutor model', Text(h.data!.model)),
                         ],
@@ -258,10 +253,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const GlassSectionTitle('Account', subtitle: 'Firebase Authentication'),
+                        const GlassSectionTitle('Account', subtitle: 'Demo account'),
                         const SizedBox(height: 8),
-                        _row('Firebase project', Text(s.config.firebaseProjectId)),
-                        _divider(),
                         _row('Email', Text(session?.email ?? '-')),
                         _divider(),
                         _row(
@@ -312,12 +305,9 @@ class _SettingsPageState extends State<SettingsPage> {
                         GlassSectionTitle('Where changes go'),
                         SizedBox(height: 10),
                         Text(
-                          'Edits are saved in the LearnLite server database. Phones download '
-                          'published modules and active dictionary entries through content '
-                          'sync: automatically when a signed-in learner opens the app (at most '
-                          'every 30 minutes), or with Downloads > Sync now. Unpublishing a '
-                          'module or hiding an entry removes it from phones at their next sync; '
-                          'learner progress is kept.',
+                          'This is a UI demo with no backend. Edits are kept in memory only '
+                          'and are lost when the app restarts. Nothing is sent to a server '
+                          'or to learners\' phones.',
                           style: TextStyle(color: GlassTokens.textMuted, height: 1.5),
                         ),
                       ],

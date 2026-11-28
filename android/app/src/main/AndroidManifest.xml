@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Release builds must reach Firebase Auth and the LearnLite server. -->
+    <!-- Kept for when a backend is connected; the UI demo makes no network calls. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="admin"

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../data/admin_store.dart';
 import '../glassy/glassy.dart';
-import '../learnlite/firebase_auth_rest.dart';
 
 final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -21,10 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   final _passwordFocus = FocusNode();
   bool _loading = false;
-  bool _sending = false;
   String? _error;
-  String? _info;
-  EmailNotVerifiedException? _unverified;
 
   @override
   void dispose() {
@@ -39,18 +35,9 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _loading = true;
       _error = null;
-      _info = null;
-      _unverified = null;
     });
     try {
       await widget.store.signIn(_email.text, _password.text);
-    } on EmailNotVerifiedException catch (e) {
-      if (mounted) {
-        setState(() {
-          _unverified = e;
-          _error = e.message;
-        });
-      }
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     } finally {
@@ -58,60 +45,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _forgotPassword() async {
-    final email = _email.text.trim();
-    if (!_emailPattern.hasMatch(email)) {
-      setState(() {
-        _info = null;
-        _error = 'Enter your account email above, then choose "Forgot password?" again.';
-      });
-      return;
-    }
-    await _send(
-      () => widget.store.sendPasswordReset(email),
-      'If $email has a LearnLite account, Firebase has sent it a password reset link.',
-    );
-  }
-
-  Future<void> _resendVerification() async {
-    final pending = _unverified;
-    if (pending == null) return;
-    await _send(
-      () => widget.store.resendVerification(pending),
-      'Verification email sent to ${_email.text.trim()}. Open the link, then sign in.',
-    );
-  }
-
-  Future<void> _send(Future<void> Function() action, String done) async {
-    setState(() {
-      _sending = true;
-      _error = null;
-      _info = null;
-    });
-    try {
-      await action();
-      if (mounted) setState(() => _info = done);
-    } catch (e) {
-      if (mounted) setState(() => _error = '$e');
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
-  }
-
-  /// What the sign-in is doing right now, from the store's state.
-  String get _phase => switch (widget.store.authState) {
-        AdminAuthState.verifyingAccess => 'Checking your email…',
-        AdminAuthState.establishingSession => 'Checking administrator access…',
-        _ => 'Signing in…',
-      };
-
   @override
   Widget build(BuildContext context) {
-    final setupProblem = widget.store.config.configurationError;
-    final busy = _loading || _sending;
+    final busy = _loading;
     // Read here, not in initState: the screen can keep its state across a
     // quick shell -> login switch. An attempt's own message takes priority.
-    final error = _error ?? (_info == null ? widget.store.signOutReason : null);
+    final error = _error ?? widget.store.signOutReason;
     final narrow = MediaQuery.sizeOf(context).width < 480;
     return Scaffold(
       body: SafeArea(
@@ -156,14 +95,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(color: GlassTokens.textMuted),
                         ),
                         const SizedBox(height: 28),
-                        if (setupProblem != null) ...[
-                          _Notice(
-                            icon: Icons.settings_suggest_rounded,
-                            color: GlassTokens.warning,
-                            text: setupProblem,
-                          ),
-                          const SizedBox(height: 16),
-                        ],
                         GlassTextField(
                           controller: _email,
                           label: 'Email',
@@ -187,87 +118,31 @@ class _LoginScreenState extends State<LoginScreen> {
                           onSubmitted: (_) => _submit(),
                           validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
                         ),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Checkbox(
-                                  value: widget.store.rememberDevice,
-                                  onChanged: busy
-                                      ? null
-                                      : (v) => setState(() => widget.store.rememberDevice = v ?? true),
-                                  activeColor: GlassTokens.accent,
-                                  checkColor: GlassTokens.surface,
-                                ),
-                                const Flexible(
-                                  child: Text('Keep me signed in on this device', style: TextStyle(fontSize: 13)),
-                                ),
-                              ],
-                            ),
-                            TextButton(
-                              onPressed: busy || setupProblem != null ? null : _forgotPassword,
-                              style: TextButton.styleFrom(foregroundColor: GlassTokens.accent),
-                              child: const Text('Forgot password?'),
-                            ),
-                          ],
-                        ),
                         if (error != null) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 16),
                           _Notice(
                             icon: Icons.error_outline_rounded,
                             color: GlassTokens.danger,
                             text: error,
-                            action: _unverified != null
-                                ? TextButton(
-                                    onPressed: busy ? null : _resendVerification,
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: GlassTokens.accent,
-                                      padding: EdgeInsets.zero,
-                                      minimumSize: const Size(0, 32),
-                                    ),
-                                    child: const Text('Resend verification email'),
-                                  )
-                                : _error == null && widget.store.canRetryRestore
-                                    ? TextButton(
-                                        onPressed: busy ? null : widget.store.restore,
-                                        style: TextButton.styleFrom(
-                                          foregroundColor: GlassTokens.accent,
-                                          padding: EdgeInsets.zero,
-                                          minimumSize: const Size(0, 32),
-                                        ),
-                                        child: const Text('Try to resume the saved session'),
-                                      )
-                                    : null,
-                          ),
-                        ],
-                        if (_info != null) ...[
-                          const SizedBox(height: 4),
-                          _Notice(
-                            icon: Icons.mark_email_read_outlined,
-                            color: GlassTokens.success,
-                            text: _info!,
                           ),
                         ],
                         const SizedBox(height: 20),
                         GlassButton(
-                          label: _loading ? _phase : 'Sign in',
+                          label: _loading ? 'Signing in…' : 'Sign in',
                           icon: _loading ? null : Icons.login_rounded,
                           expand: true,
-                          onPressed: busy || setupProblem != null ? null : _submit,
+                          onPressed: busy ? null : _submit,
                         ),
                         if (_loading) ...[
                           const SizedBox(height: 12),
                           const LinearProgressIndicator(minHeight: 2),
                         ],
                         const SizedBox(height: 18),
-                        Text(
-                          'Firebase project ${widget.store.config.firebaseProjectId}\n'
-                          'Server ${widget.store.config.normalizedBaseUrl}',
+                        const Text(
+                          'UI demo: any email and password signs in.\n'
+                          'All data is sample data kept in memory.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: GlassTokens.textMuted,
                             fontSize: 12,
                             height: 1.5,
@@ -287,12 +162,11 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 class _Notice extends StatelessWidget {
-  const _Notice({required this.icon, required this.color, required this.text, this.action});
+  const _Notice({required this.icon, required this.color, required this.text});
 
   final IconData icon;
   final Color color;
   final String text;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -310,15 +184,7 @@ class _Notice extends StatelessWidget {
           children: [
             Icon(icon, color: color, size: 20),
             const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(text, style: const TextStyle(fontSize: 13, height: 1.4)),
-                  ?action,
-                ],
-              ),
-            ),
+            Expanded(child: Text(text, style: const TextStyle(fontSize: 13, height: 1.4))),
           ],
         ),
       ),

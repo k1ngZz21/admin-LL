@@ -81,7 +81,7 @@ class _AdminShellState extends State<AdminShell> {
     });
     _store.addListener(_onStoreChanged);
     // The shell is created fresh on every sign-in (the login screen only
-    // switches to it after the server started an admin session), so this
+    // switches to it after a session started), so this
     // greets each new admin session exactly once.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -89,7 +89,7 @@ class _AdminShellState extends State<AdminShell> {
       final who = email.isEmpty ? 'Signed in as administrator.' : 'Signed in as administrator: $email';
       showGlassToast(
         context,
-        _store.restoredSession ? 'Session resumed. $who' : who,
+        who,
         icon: Icons.admin_panel_settings_rounded,
         color: GlassTokens.accent,
         duration: const Duration(seconds: 5),
@@ -453,7 +453,7 @@ class _ServerPill extends StatelessWidget {
               children: [
                 Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 Text(
-                  store.config.normalizedBaseUrl,
+                  AdminStore.dataSourceLabel,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11, color: GlassTokens.textMuted),
                 ),
@@ -656,7 +656,7 @@ class _TopBarState extends State<_TopBar> {
                       Text(email, style: const TextStyle(color: GlassTokens.text, fontSize: 13)),
                       if (identity?.bootstrap == true)
                         const Text(
-                          'Super Admin set on the server (FIREBASE_ADMIN_UIDS)',
+                          'Built-in Super Admin',
                           style: TextStyle(color: GlassTokens.textMuted, fontSize: 11),
                         ),
                       if (remaining != null)
